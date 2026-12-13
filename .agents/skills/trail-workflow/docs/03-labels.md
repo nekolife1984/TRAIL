@@ -11,7 +11,7 @@
 
 開いているIssueに付ける状態ラベルは同時に1つだけとする。
 完了（Done）はIssueのクローズで表し、状態ラベルは付けない。
-リポジトリに状態ラベルが不足している場合は[trail-initスキル](../../skills/trail-init/SKILL.md)で作成する。
+リポジトリに状態ラベルが不足している場合は[trail-initスキル](../../trail-init/SKILL.md)で作成する。
 
 ## 付け替え
 

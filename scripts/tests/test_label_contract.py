@@ -1,10 +1,14 @@
 import re
+import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
+from scripts.check_markdown_links import validate_repository, validate_text
+
 
 ROOT = Path(__file__).resolve().parents[2]
-DOCS = ROOT / ".agents/docs/trail"
+DOCS = ROOT / ".agents/skills/trail-workflow/docs"
 LABELS = ("status:backlog", "status:ready", "status:in-progress", "status:in-review")
 
 
@@ -34,8 +38,28 @@ class LabelContractTests(unittest.TestCase):
             self.assertIn(phrase, text)
 
     def test_root_and_installed_agents_link_to_label_guidance(self):
-        for path in ("AGENTS.md", ".agents/templates/trail/AGENTS.md.template"):
+        for path in ("AGENTS.md", ".agents/skills/trail-init/AGENTS.md.template"):
             with self.subTest(path=path):
                 text = (ROOT / path).read_text(encoding="utf-8")
-                self.assertIn(".agents/docs/trail/03-labels.md", text)
+                self.assertIn(".agents/skills/trail-workflow/docs/03-labels.md", text)
                 self.assertIn(".agents/skills/trail-init/SKILL.md", text)
+
+    def test_copying_only_the_two_skills_keeps_the_guidance_reachable(self):
+        skills_dir = Path(".agents/skills")
+        with tempfile.TemporaryDirectory() as temp:
+            target = Path(temp)
+            for name in ("trail-init", "trail-workflow"):
+                shutil.copytree(ROOT / skills_dir / name, target / skills_dir / name)
+
+            docs = target / skills_dir / "trail-workflow/docs"
+            self.assertEqual(len(list(docs.glob("*.md"))), 9)
+            template = target / skills_dir / "trail-init/AGENTS.md.template"
+            self.assertIn(
+                "](AGENTS.md.template)",
+                template.with_name("SKILL.md").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(
+                validate_text(target, target / "AGENTS.md", template.read_text(encoding="utf-8")),
+                [],
+            )
+            self.assertEqual(validate_repository(target), ([], 11))

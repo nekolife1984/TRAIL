@@ -10,10 +10,8 @@
     "scripts/trail_install.py",
     "scripts/trail_install_manifest.json",
     "scripts/templates/gitignore",
-    ".agents/docs/trail/",
-    ".agents/templates/trail/",
-    ".agents/skills/trail-init/SKILL.md",
-    ".agents/skills/trail-workflow/SKILL.md",
+    ".agents/skills/trail-init/",
+    ".agents/skills/trail-workflow/",
     "README.md"
   ],
   "engines": {

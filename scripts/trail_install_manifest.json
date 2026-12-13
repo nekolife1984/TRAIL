@@ -1,17 +1,17 @@
 {
   "files": [
-    ".agents/docs/trail/00_index.md",
-    ".agents/docs/trail/01-branches.md",
-    ".agents/docs/trail/02-issues.md",
-    ".agents/docs/trail/03-labels.md",
-    ".agents/docs/trail/04-workflow.md",
-    ".agents/docs/trail/05-quality.md",
-    ".agents/docs/trail/06-security.md",
-    ".agents/docs/trail/07-review.md",
-    ".agents/docs/trail/08-commit-messages.md",
+    ".agents/skills/trail-workflow/docs/00_index.md",
+    ".agents/skills/trail-workflow/docs/01-branches.md",
+    ".agents/skills/trail-workflow/docs/02-issues.md",
+    ".agents/skills/trail-workflow/docs/03-labels.md",
+    ".agents/skills/trail-workflow/docs/04-workflow.md",
+    ".agents/skills/trail-workflow/docs/05-quality.md",
+    ".agents/skills/trail-workflow/docs/06-security.md",
+    ".agents/skills/trail-workflow/docs/07-review.md",
+    ".agents/skills/trail-workflow/docs/08-commit-messages.md",
     ".agents/skills/trail-init/SKILL.md",
     ".agents/skills/trail-workflow/SKILL.md",
-    ".agents/templates/trail/AGENTS.md.template",
+    ".agents/skills/trail-init/AGENTS.md.template",
     ".gitignore"
   ]
 }

@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ReviewContextContractTests(unittest.TestCase):
     def test_context_and_rejection_are_part_of_review_rules(self):
-        text = (ROOT / '.agents/docs/trail/07-review.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '想定ユーザー', '動作環境', 'データの性質', '個人・ローカル限定',
             '不特定多数・外部アクセスあり', '原則として必須にしない',
@@ -30,7 +30,7 @@ class ReviewContextContractTests(unittest.TestCase):
         text = (ROOT / '.agents/skills/trail-workflow/SKILL.md').read_text(encoding='utf-8')
         for phrase in (
             '想定ユーザー・動作環境', '結果と利用文脈', '過剰な必須指摘の不採用', '文脈変更時に再評価',
-            '個人情報等を扱う変更でのデータの性質の明示は[レビュールール](../../docs/trail/07-review.md#利用文脈)に従い必須',
+            '個人情報等を扱う変更でのデータの性質の明示は[レビュールール](docs/07-review.md#利用文脈)に従い必須',
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)

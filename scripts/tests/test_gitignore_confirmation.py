@@ -31,6 +31,14 @@ class GitignoreConfirmationTests(unittest.TestCase):
         self.assertEqual(self.ignore.read_bytes(), original)
         self.assertFalse((self.root / ".agents").exists())
 
+    def test_trail_init_requires_shared_env_coverage_without_other_exceptions(self):
+        skill = trail_install.REPO_ROOT / ".agents/skills/trail-init/SKILL.md"
+        section = skill.read_text(encoding="utf-8").split("## 共有 .gitignore の確認\n", 1)[1]
+        requirements = section.split("不足があれば", 1)[0]
+        self.assertIn("共有 `.gitignore` に `.env.*` 全体をカバーする除外ルール", requirements)
+        self.assertIn("`.env.example` 以外を再び追跡可能にする有効な例外", requirements)
+        self.assertIn("`!.env.development`", requirements)
+
     def test_confirm_preserves_bytes_mode_and_ignores_environment_files(self):
         for original in (b"custom/", b"custom/\n", b"custom/\r\n", b"", b"# non-UTF-8: \xff\n"):
             with self.subTest(original=original):
@@ -123,6 +131,21 @@ class GitignoreConfirmationTests(unittest.TestCase):
                 self.ignore.write_bytes(b".env\n.env.*\n!.env.example\n" + exception + b"\n")
                 self.assert_missing_shared_rules()
 
+    def test_extension_wildcard_unignores_an_environment_variant(self):
+        original = b".env\n.env.*\n!.env.example\n!*.staging\n"
+        self.ignore.write_bytes(original)
+        self.assert_missing_shared_rules()
+
+        code, output, prompts = self.run_cli()
+        self.assertEqual(code, 0, output)
+        self.assertEqual(prompts, 1)
+        self.assertTrue(self.ignore.read_bytes().startswith(original))
+        self.assertTrue(trail_install.env_ignore_rules_are_effective(self.root))
+
+    def test_path_qualified_extension_wildcard_unignores_an_environment_variant(self):
+        self.ignore.write_bytes(b".env\n.env.*\n!.env.example\n!packages/**/*.staging\n")
+        self.assert_missing_shared_rules()
+
     def test_apply_overrides_exception_for_another_environment_variant(self):
         original = b".env\n.env.*\n!.env.example\n!.env.development\n"
         self.ignore.write_bytes(original)
@@ -196,7 +219,12 @@ class GitignoreConfirmationTests(unittest.TestCase):
 
     def test_unrelated_wildcard_exception_skips_append(self):
         self.assert_noninteractive_apply_preserves_gitignore(
-            b".env\n.env.*\n!.env.example\n!docs/*.md\n"
+            b".env\n.env.*\n!.env.example\n!docs/report*.md\n"
+        )
+
+    def test_later_rule_reexcludes_extension_wildcard_exception(self):
+        self.assert_noninteractive_apply_preserves_gitignore(
+            b".env\n.env.*\n!.env.example\n!*.staging\n.env.*.staging\n.env.staging\n"
         )
 
     def test_later_rule_reexcludes_environment_exception(self):
@@ -326,9 +354,9 @@ class GitignoreConfirmationTests(unittest.TestCase):
 
     def test_content_changed_before_append_rolls_back_installed_files(self):
         real_install = trail_install.install
-        def change_before_install(root, additions, migrations, cleanup, append):
+        def change_before_install(root, additions, migrations, cleanup, append, skill_updates):
             self.ignore.write_bytes(b"new user rule\n")
-            return real_install(root, additions, migrations, cleanup, append)
+            return real_install(root, additions, migrations, cleanup, append, skill_updates)
         with mock.patch.object(trail_install, "install", side_effect=change_before_install):
             code, output, _ = self.run_cli()
         self.assertNotEqual(code, 0, output)

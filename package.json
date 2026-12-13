@@ -1,0 +1,23 @@
+{
+  "name": "trail-existing-repo-installer",
+  "version": "0.1.0",
+  "description": "Safely install reusable TRAIL guidance into an existing repository",
+  "bin": {
+    "trail-install": "bin/trail-install.js"
+  },
+  "files": [
+    "bin/trail-install.js",
+    "scripts/trail_install.py",
+    "scripts/trail_install_manifest.json",
+    "scripts/templates/gitignore",
+    ".agents/docs/trail/",
+    ".agents/templates/trail/",
+    ".agents/skills/trail-init/SKILL.md",
+    ".agents/skills/trail-workflow/SKILL.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}

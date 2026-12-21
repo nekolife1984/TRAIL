@@ -5,6 +5,7 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -111,7 +112,7 @@ class TrailInstallTests(unittest.TestCase):
         skill = self.target / relative
         self.assertTrue(skill.is_file())
         self.assertEqual(skill.read_bytes(), (trail_install.REPO_ROOT / relative).read_bytes())
-        template = self.target / ".agents/templates/trail/AGENTS.md.template"
+        template = self.target / ".agents/skills/trail-init/AGENTS.md.template"
         self.assertTrue(template.is_file())
         self.assertIn(relative, template.read_text(encoding="utf-8"))
         self.assertFalse((self.target / "AGENTS.md").exists())
@@ -199,7 +200,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertEqual(before_rerun, after_rerun)
 
     def test_edited_historical_migration_target_remains_a_conflict(self):
-        relative = ".agents/docs/trail/01-branches.md"
+        relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         historical = (
             Path(__file__).parent
             / "fixtures/legacy_docs/01-branches.md"
@@ -241,7 +242,7 @@ class TrailInstallTests(unittest.TestCase):
 
     def test_migrated_legacy_doc_preserves_root_relative_convention_link(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         convention = self.target / "docs/convention.md"
         convention.parent.mkdir(parents=True)
         convention.write_text("# Conventions\n", encoding="utf-8")
@@ -254,8 +255,8 @@ class TrailInstallTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         migrated = self.target / new_relative
         self.assertTrue(migrated.is_file())
-        self.assertIn("[Conventions](../../../docs/convention.md)", migrated.read_text(encoding="utf-8"))
-        self.assertEqual((migrated.parent / "../../../docs/convention.md").resolve(), convention.resolve())
+        self.assertIn("[Conventions](../../../../docs/convention.md)", migrated.read_text(encoding="utf-8"))
+        self.assertEqual((migrated.parent / "../../../../docs/convention.md").resolve(), convention.resolve())
 
     def test_migration_keeps_nested_quote_fence_marker_as_code_inside_list_quote_fence(self):
         convention = self.target / "docs/convention.md"
@@ -275,9 +276,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("  > > ```\n  > [Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_keeps_blank_line_inside_list_fence_as_code(self):
 
@@ -298,10 +299,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("  [Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_does_not_treat_definition_after_inline_code_paragraph_as_link(self):
         legacy = self.target / ".agents/docs/01-branches.md"
@@ -317,7 +318,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         self.assertEqual(
-            (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8"),
+            (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8"),
             original,
         )
 
@@ -333,9 +334,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertIn(
-            '[Conventions](../../../docs/convention.md "reference")',
+            '[Conventions](../../../../docs/convention.md "reference")',
             migrated.read_text(encoding="utf-8"),
         )
 
@@ -354,10 +355,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Page](../../docs/missing.md", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_html_href_rewrite_escapes_query_ampersands(self):
         page = self.target / "docs/page.md"
@@ -371,12 +372,12 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn(
-            'href="../../../docs/page.md?x=1&amp;copy;=1#section"', content
+            'href="../../../../docs/page.md?x=1&amp;copy;=1#section"', content
         )
-        self.assertNotIn('href="../../../docs/page.md?x=1&copy;=1#section"', content)
+        self.assertNotIn('href="../../../../docs/page.md?x=1&copy;=1#section"', content)
 
     def test_migration_markdown_query_preserves_html_entity_encoding(self):
         page = self.target / "docs/page.md"
@@ -390,10 +391,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn(
-            "[Page](../../../docs/page.md?x=1&amp;copy;=1#frag&amp;copy;=2)", content
+            "[Page](../../../../docs/page.md?x=1&amp;copy;=1#frag&amp;copy;=2)", content
         )
         self.assertNotIn("?x=1&copy;=1", content)
 
@@ -415,7 +416,7 @@ class TrailInstallTests(unittest.TestCase):
         links = LinkParser()
         links.feed(rendered)
         self.assertIn(
-            "../../../docs/page.md?x=1&copy;=1#frag&copy;=2", links.hrefs
+            "../../../../docs/page.md?x=1&copy;=1#frag&copy;=2", links.hrefs
         )
 
     def test_migration_closes_list_quote_fence_after_tab_separator(self):
@@ -435,9 +436,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_preserves_tab_separated_quote_marker_inside_nested_fence(self):
         convention = self.target / "docs/convention.md"
@@ -457,9 +458,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("  > > [Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_markdown_query_preserves_semicolonless_entity_like_text(self):
         page = self.target / "docs/page.md"
@@ -473,7 +474,7 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         from cmarkgfm import cmark, github_flavored_markdown_to_html
         from html.parser import HTMLParser
 
@@ -495,7 +496,7 @@ class TrailInstallTests(unittest.TestCase):
             return parser.hrefs[0]
 
         self.assertEqual(rendered_href(original), "../../docs/page.md?x=1&copy")
-        self.assertEqual(rendered_href(content), "../../../docs/page.md?x=1&copy")
+        self.assertEqual(rendered_href(content), "../../../../docs/page.md?x=1&copy")
 
     def test_migration_closes_two_space_top_level_fence_with_unindented_marker(self):
         convention = self.target / "docs/convention.md"
@@ -514,9 +515,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_ends_list_raw_html_block_before_outer_link(self):
         convention = self.target / "docs/convention.md"
@@ -534,8 +535,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_ignores_escaped_html_tag_but_rewrites_real_neighbor(self):
         convention = self.target / "docs/convention.md"
@@ -552,9 +553,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("\\<a href=\"../../docs/missing.md\">literal</a>", content)
-        self.assertIn('href="../../../docs/convention.md"', content)
+        self.assertIn('href="../../../../docs/convention.md"', content)
 
     def test_migration_ignores_reference_definition_with_unescaped_inner_angle(self):
         convention = self.target / "docs/convention file.md"
@@ -572,9 +573,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("[bad]: <../../docs/missing<fake.md>", content)
-        self.assertIn("[good]: <../../../docs/convention%20file.md>", content)
+        self.assertIn("[good]: <../../../../docs/convention%20file.md>", content)
 
     def test_migration_rewrites_inline_angle_destination_with_spaces(self):
         convention = self.target / "docs/convention file.md"
@@ -588,8 +589,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("[Conventions](<../../../docs/convention%20file.md>)", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("[Conventions](<../../../../docs/convention%20file.md>)", content)
 
     def test_migration_ignores_inline_angle_destination_with_line_ending(self):
         convention = self.target / "docs/convention.md"
@@ -606,9 +607,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("[linebreak](<../../docs/missing\npath>)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_preserves_blockquote_fence_marker_as_code_inside_top_level_fence(self):
         convention = self.target / "docs/convention.md"
@@ -628,9 +629,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("> ```\n[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_keeps_unindented_content_in_indented_top_level_fence(self):
 
@@ -650,10 +651,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_keeps_fence_inside_blockquote_nested_in_list(self):
         convention = self.target / "docs/convention.md"
@@ -672,10 +673,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("  > [Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_does_not_extend_unmatched_backtick_across_block_boundary(self):
         convention = self.target / "docs/convention.md"
@@ -689,9 +690,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("# [Conventions](../../../docs/convention.md) `", content)
+        self.assertIn("# [Conventions](../../../../docs/convention.md) `", content)
 
     def test_migration_preserves_lazy_continuation_inside_nested_blockquote_code_span(self):
         convention = self.target / "docs/convention.md"
@@ -710,9 +711,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("> [Example](../../docs/missing.md) `", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_ignores_comment_syntax_inside_inline_textarea(self):
         convention = self.target / "docs/convention.md"
@@ -731,10 +732,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
         self.assertIn("before <textarea><!--", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
-        self.assertIn('href="../../../docs/convention.md"', content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
+        self.assertIn('href="../../../../docs/convention.md"', content)
 
     def test_migration_preserves_multiline_code_span_within_paragraph(self):
         convention = self.target / "docs/convention.md"
@@ -753,10 +754,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_ignores_tag_shaped_text_inside_raw_script_content(self):
         convention = self.target / "docs/convention.md"
@@ -777,11 +778,11 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn('<script src="../../../docs/script.js">', content)
+        self.assertIn('<script src="../../../../docs/script.js">', content)
         self.assertIn("const example = '<a href=\"../../docs/missing.md\">';", content)
-        self.assertIn('href="../../../docs/convention.md"', content)
+        self.assertIn('href="../../../../docs/convention.md"', content)
 
     def test_migration_preserves_markdown_shaped_text_inside_raw_p_block(self):
         convention = self.target / "docs/convention.md"
@@ -801,10 +802,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_does_not_treat_text_prefix_as_thematic_break(self):
         convention = self.target / "docs/convention.md"
@@ -824,10 +825,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("---not-a-break\n[reference]: ../../docs/missing.md", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_ignores_angle_destination_with_unescaped_less_than(self):
         convention = self.target / "docs/convention.md"
@@ -844,10 +845,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Malformed](<../../docs/missing<fake.md>)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_rewrites_link_after_fence_ended_by_blockquote_boundary(self):
 
@@ -866,9 +867,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
         self.assertIn("> ```\n> example code\n", content)
 
     def test_migration_does_not_scan_markdown_link_shaped_html_attribute(self):
@@ -886,10 +887,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn('<span data-note="[demo](../../docs/missing.md)">text</span>', content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_preserves_markdown_link_shaped_text_in_html_pre_block(self):
         convention = self.target / "docs/convention.md"
@@ -908,10 +909,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_rewrites_link_after_fence_ended_by_list_boundary(self):
         convention = self.target / "docs/convention.md"
@@ -929,9 +930,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
         self.assertIn("- ```\n  example code\n", content)
 
     def test_migration_rewrites_reference_destination_with_escaped_gt(self):
@@ -946,8 +947,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("[page]: <../../../docs/foo%3Ebar.md>", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("[page]: <../../../../docs/foo%3Ebar.md>", content)
         self.assertIn("[page]", content)
 
     def test_migration_rewrites_reference_definition_after_blockquote_comment(self):
@@ -967,8 +968,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("> [convention]: ../../../docs/convention.md", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("> [convention]: ../../../../docs/convention.md", content)
 
     def test_migration_rewrites_reference_definition_after_list_comment(self):
         convention = self.target / "docs/convention.md"
@@ -987,8 +988,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("  [convention]: ../../../docs/convention.md", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("  [convention]: ../../../../docs/convention.md", content)
 
     def test_migration_rewrites_reference_definition_with_escaped_closing_bracket_label(self):
         convention = self.target / "docs/convention.md"
@@ -1003,8 +1004,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn(f"[{label}]: ../../../docs/convention.md", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn(f"[{label}]: ../../../../docs/convention.md", content)
 
     def test_migration_rewrites_reference_definition_after_html_comment(self):
         convention = self.target / "docs/convention.md"
@@ -1023,8 +1024,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        content = (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8")
-        self.assertIn("[convention]: ../../../docs/convention.md", content)
+        content = (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8")
+        self.assertIn("[convention]: ../../../../docs/convention.md", content)
         self.assertIn("[convention]", content)
 
     def test_migration_rewrites_reference_definition_after_heading(self):
@@ -1043,9 +1044,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("[conventions]: ../../../docs/convention.md", content)
+        self.assertIn("[conventions]: ../../../../docs/convention.md", content)
 
     def test_migration_rewrites_reference_definition_after_thematic_break(self):
         convention = self.target / "docs/convention.md"
@@ -1063,9 +1064,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertIn(
-            "[conventions]: ../../../docs/convention.md",
+            "[conventions]: ../../../../docs/convention.md",
             migrated.read_text(encoding="utf-8"),
         )
 
@@ -1086,9 +1087,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn('href="../../../docs/convention.md"', content)
+        self.assertIn('href="../../../../docs/convention.md"', content)
         self.assertIn("[Example](../../docs/missing.md)", content)
 
     def test_migration_rewrites_reference_definition_inside_blockquote(self):
@@ -1103,10 +1104,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("> [conventions]: ../../../docs/convention.md", content)
-        self.assertEqual((migrated.parent / "../../../docs/convention.md").resolve(), convention.resolve())
+        self.assertIn("> [conventions]: ../../../../docs/convention.md", content)
+        self.assertEqual((migrated.parent / "../../../../docs/convention.md").resolve(), convention.resolve())
 
     def test_migration_rewrites_reference_definition_inside_list_item(self):
         convention = self.target / "docs/convention.md"
@@ -1120,10 +1121,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("- [conventions]: ../../../docs/convention.md", content)
-        self.assertEqual((migrated.parent / "../../../docs/convention.md").resolve(), convention.resolve())
+        self.assertIn("- [conventions]: ../../../../docs/convention.md", content)
+        self.assertEqual((migrated.parent / "../../../../docs/convention.md").resolve(), convention.resolve())
 
     def test_migration_does_not_treat_inline_html_paragraph_followup_as_reference_definition(self):
         legacy = self.target / ".agents/docs/01-branches.md"
@@ -1139,7 +1140,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         self.assertEqual(
-            (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8"),
+            (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8"),
             original,
         )
 
@@ -1157,7 +1158,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         self.assertEqual(
-            (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8"),
+            (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8"),
             original,
         )
 
@@ -1173,7 +1174,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("リンク先が存在しません", output)
         self.assertEqual(legacy.read_text(encoding="utf-8"), original)
-        self.assertFalse((self.target / ".agents/docs/trail/01-branches.md").exists())
+        self.assertFalse((self.target / ".agents/skills/trail-workflow/docs/01-branches.md").exists())
 
     def test_migration_rewrites_link_after_unclosed_comment_marker_in_multiline_code_span(self):
         convention = self.target / "docs/convention.md"
@@ -1191,8 +1192,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
-        self.assertIn("[Conventions](../../../docs/convention.md)", migrated.read_text(encoding="utf-8"))
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
+        self.assertIn("[Conventions](../../../../docs/convention.md)", migrated.read_text(encoding="utf-8"))
 
     def test_migration_rewrites_link_after_comment_marker_inside_quoted_html_attribute(self):
         convention = self.target / "docs/convention.md"
@@ -1209,10 +1210,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn('<span data-note="<!--">example</span>', content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_preserves_escaped_hash_as_fragment_delimiter(self):
         target = self.target / "docs/page.md"
@@ -1229,8 +1230,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
-        self.assertIn("[Section](../../../docs/page.md#section)", migrated.read_text(encoding="utf-8"))
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
+        self.assertIn("[Section](../../../../docs/page.md#section)", migrated.read_text(encoding="utf-8"))
 
     def test_migration_preserves_escaped_question_as_query_delimiter(self):
         target = self.target / "docs/page.md"
@@ -1247,9 +1248,9 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertIn(
-            "[Section](../../../docs/page.md?view=print#section)",
+            "[Section](../../../../docs/page.md?view=print#section)",
             migrated.read_text(encoding="utf-8"),
         )
 
@@ -1264,10 +1265,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("../../../docs/foo%26bar.md", content)
-        self.assertEqual((migrated.parent / "../../../docs/foo&bar.md").resolve(), target.resolve())
+        self.assertIn("../../../../docs/foo%26bar.md", content)
+        self.assertEqual((migrated.parent / "../../../../docs/foo&bar.md").resolve(), target.resolve())
 
     def test_migration_decodes_html_entity_in_html_href_for_lookup(self):
         target = self.target / "docs/foo&bar.md"
@@ -1280,10 +1281,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn('href="../../../docs/foo%26bar.md"', content)
-        self.assertEqual((migrated.parent / "../../../docs/foo&bar.md").resolve(), target.resolve())
+        self.assertIn('href="../../../../docs/foo%26bar.md"', content)
+        self.assertEqual((migrated.parent / "../../../../docs/foo&bar.md").resolve(), target.resolve())
 
     def test_migration_rejects_broken_link_after_comment_containing_fence(self):
         legacy = self.target / ".agents/docs/01-branches.md"
@@ -1302,7 +1303,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("リンク先が存在しません", output)
         self.assertTrue(legacy.is_file())
-        self.assertFalse((self.target / ".agents/docs/trail/01-branches.md").exists())
+        self.assertFalse((self.target / ".agents/skills/trail-workflow/docs/01-branches.md").exists())
         self.assertEqual(legacy.read_text(encoding="utf-8"), original)
 
     def test_migration_rejects_broken_link_after_fence_with_unclosed_comment(self):
@@ -1332,7 +1333,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         self.assertEqual(
-            (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8"),
+            (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8"),
             original,
         )
 
@@ -1354,10 +1355,10 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
         self.assertIn("[Example](../../docs/missing.md)", content)
-        self.assertIn("[Conventions](../../../docs/convention.md)", content)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", content)
 
     def test_migration_scans_fence_nested_directly_in_list_item(self):
         legacy = self.target / ".agents/docs/01-branches.md"
@@ -1373,7 +1374,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         self.assertEqual(
-            (self.target / ".agents/docs/trail/01-branches.md").read_text(encoding="utf-8"),
+            (self.target / ".agents/skills/trail-workflow/docs/01-branches.md").read_text(encoding="utf-8"),
             original,
         )
 
@@ -1391,22 +1392,22 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertIn(
-            "../../../docs/foo%23bar%3Fq.md?mode=1#section",
+            "../../../../docs/foo%23bar%3Fq.md?mode=1#section",
             migrated.read_text(encoding="utf-8"),
         )
         self.assertEqual(
-            (migrated.parent / "../../../docs/foo#bar?q.md").resolve(), target.resolve()
+            (migrated.parent / "../../../../docs/foo#bar?q.md").resolve(), target.resolve()
         )
 
     def test_migration_accepts_canonical_target_created_by_another_planned_migration(self):
         legacy_target = self.target / ".agents/docs/02-issues.md"
         legacy_target.parent.mkdir(parents=True)
         legacy_target.write_text("# Issues\n", encoding="utf-8")
-        canonical_target = ".agents/docs/trail/02-issues.md"
+        canonical_target = ".agents/skills/trail-workflow/docs/02-issues.md"
         old = ".agents/docs/01-branches.md"
-        new = ".agents/docs/trail/01-branches.md"
+        new = ".agents/skills/trail-workflow/docs/01-branches.md"
         content = b"[Issues](02-issues.md)\n"
 
         rewritten = trail_install._preserve_migrated_links(
@@ -1414,9 +1415,7 @@ class TrailInstallTests(unittest.TestCase):
             old,
             new,
             content,
-            {".agents/docs/02-issues.md": canonical_target},
-            [],
-            [(".agents/docs/02-issues.md", canonical_target)],
+            [canonical_target],
         )
 
         self.assertEqual(rewritten, content)
@@ -1424,13 +1423,13 @@ class TrailInstallTests(unittest.TestCase):
 
     def test_migration_link_target_already_cleaned_maps_to_canonical_before_existence_check(self):
         legacy_dir = self.target / ".agents/docs"
-        canonical_dir = legacy_dir / "trail"
+        canonical_dir = self.target / ".agents/skills/trail-workflow/docs"
         legacy_dir.mkdir(parents=True)
-        canonical_dir.mkdir(parents=True)
+        canonical_dir.mkdir(parents=True, exist_ok=True)
         legacy = legacy_dir / "01-branches.md"
         canonical_target = canonical_dir / "02-issues.md"
         canonical_target.write_bytes(
-            trail_install.source_path(".agents/docs/trail/02-issues.md").read_bytes()
+            trail_install.source_path(".agents/skills/trail-workflow/docs/02-issues.md").read_bytes()
         )
         legacy.write_text("[Issues](02-issues.md#起票)\n", encoding="utf-8")
 
@@ -1457,11 +1456,11 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("![icon](../../../docs/image.png)", content)
+        self.assertIn("![icon](../../../../docs/image.png)", content)
         self.assertEqual(
-            (migrated.parent / "../../../docs/image.png").resolve(), convention.resolve()
+            (migrated.parent / "../../../../docs/image.png").resolve(), convention.resolve()
         )
 
     def test_migration_decodes_backslash_escaped_destination_punctuation(self):
@@ -1475,11 +1474,11 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         content = migrated.read_text(encoding="utf-8")
-        self.assertIn("../../../docs/foo%28bar%29.md", content)
+        self.assertIn("../../../../docs/foo%28bar%29.md", content)
         self.assertEqual(
-            (migrated.parent / "../../../docs/foo(bar).md").resolve(), target.resolve()
+            (migrated.parent / "../../../../docs/foo(bar).md").resolve(), target.resolve()
         )
 
     def test_migration_does_not_treat_html_comments_or_prose_as_attributes(self):
@@ -1494,7 +1493,7 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertEqual(migrated.read_text(encoding="utf-8"), original)
 
     def test_migration_scans_real_html_href_attribute(self):
@@ -1508,8 +1507,8 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
-        self.assertIn('href="../../../docs/page.md"', migrated.read_text(encoding="utf-8"))
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
+        self.assertIn('href="../../../../docs/page.md"', migrated.read_text(encoding="utf-8"))
 
     def test_migration_does_not_treat_backtick_with_invalid_info_string_as_fence(self):
         legacy = self.target / ".agents/docs/01-branches.md"
@@ -1522,7 +1521,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("修正が必要", output)
         self.assertTrue(legacy.is_file())
-        self.assertFalse((self.target / ".agents/docs/trail/01-branches.md").exists())
+        self.assertFalse((self.target / ".agents/skills/trail-workflow/docs/01-branches.md").exists())
         self.assertEqual(legacy.read_text(encoding="utf-8"), original)
 
     def test_migration_does_not_treat_tab_indented_backticks_as_fence(self):
@@ -1536,21 +1535,23 @@ class TrailInstallTests(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("修正が必要", output)
         self.assertTrue(legacy.is_file())
-        self.assertFalse((self.target / ".agents/docs/trail/01-branches.md").exists())
+        self.assertFalse((self.target / ".agents/skills/trail-workflow/docs/01-branches.md").exists())
         self.assertEqual(legacy.read_text(encoding="utf-8"), original)
 
     def test_migration_link_to_cleaned_legacy_duplicate_targets_canonical_file(self):
         legacy_dir = self.target / ".agents/docs"
-        canonical_dir = legacy_dir / "trail"
+        canonical_dir = self.target / ".agents/skills/trail-workflow/docs"
         legacy_dir.mkdir(parents=True)
-        canonical_dir.mkdir(parents=True)
+        canonical_dir.mkdir(parents=True, exist_ok=True)
         legacy_source = legacy_dir / "01-branches.md"
         legacy_target = legacy_dir / "02-issues.md"
         canonical_target = canonical_dir / "02-issues.md"
         legacy_source.write_text("[Issues](02-issues.md#setup)\n", encoding="utf-8")
-        legacy_target.write_text("# Old issues\n", encoding="utf-8")
+        legacy_target.write_bytes(
+            (Path(__file__).parent / "fixtures/legacy_docs/02-issues.md").read_bytes()
+        )
         canonical_target.write_bytes(
-            trail_install.source_path(".agents/docs/trail/02-issues.md").read_bytes()
+            trail_install.source_path(".agents/skills/trail-workflow/docs/02-issues.md").read_bytes()
         )
 
         code, output = self.run_cli("--apply")
@@ -1579,12 +1580,12 @@ class TrailInstallTests(unittest.TestCase):
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 0, output)
-        migrated = self.target / ".agents/docs/trail/01-branches.md"
+        migrated = self.target / ".agents/skills/trail-workflow/docs/01-branches.md"
         self.assertEqual(migrated.read_text(encoding="utf-8"), original)
 
     def test_migration_preserves_sibling_fragments_external_links_and_code_examples(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         convention = self.target / "docs/convention.md"
         convention.parent.mkdir(parents=True)
         convention.write_text("# Conventions\n", encoding="utf-8")
@@ -1608,7 +1609,7 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
         migrated = (self.target / new_relative).read_text(encoding="utf-8")
-        self.assertIn("[Conventions](../../../docs/convention.md)", migrated)
+        self.assertIn("[Conventions](../../../../docs/convention.md)", migrated)
         self.assertIn("[Sibling](02-issues.md#setup)", migrated)
         self.assertIn("[This heading](#heading)", migrated)
         self.assertIn("[External](https://example.test/path?q=1#part)", migrated)
@@ -1618,7 +1619,7 @@ class TrailInstallTests(unittest.TestCase):
 
     def test_migration_fails_before_success_for_broken_local_link(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         legacy = self.target / old_relative
         legacy.parent.mkdir(parents=True)
         original = "[Missing](../../docs/missing.md)\n"
@@ -1634,7 +1635,7 @@ class TrailInstallTests(unittest.TestCase):
 
     def test_migration_fails_before_success_for_link_outside_repository(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         legacy = self.target / old_relative
         legacy.parent.mkdir(parents=True)
         original = "[Outside](../../../outside.md)\n"
@@ -1652,10 +1653,15 @@ class TrailInstallTests(unittest.TestCase):
     def test_rerun_moves_legacy_docs_and_removes_duplicate_old_paths(self):
         for old, new in trail_install.LEGACY_DOCS.items():
             legacy = self.target / old
+            if legacy.parent.name != "docs":
+                continue
             legacy.parent.mkdir(parents=True, exist_ok=True)
             content = (trail_install.REPO_ROOT / new).read_bytes()
             # 旧配置fixtureでは正本文書からスキルへの相対パスを一段浅くする。
-            content = content.replace(b"../../skills/", b"../skills/")
+            if old.endswith("00_index.md"):
+                content = content.replace(b"../SKILL.md", b"../skills/trail-workflow/SKILL.md")
+            if old.endswith("03-labels.md"):
+                content = content.replace(b"../../trail-init/", b"../skills/trail-init/")
             legacy.write_bytes(content)
 
         code, output = self.run_cli("--dry-run")
@@ -1667,60 +1673,216 @@ class TrailInstallTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertFalse((self.target / ".agents/docs/00_index.md").exists())
         self.assertEqual(
-            (self.target / ".agents/docs/trail/00_index.md").read_bytes(),
-            (trail_install.REPO_ROOT / ".agents/docs/trail/00_index.md").read_bytes(),
+            (self.target / ".agents/skills/trail-workflow/docs/00_index.md").read_bytes(),
+            (trail_install.REPO_ROOT / ".agents/skills/trail-workflow/docs/00_index.md").read_bytes(),
         )
 
-        # Recreate obsolete duplicates to verify an upgrade removes old paths.
-        for old in trail_install.LEGACY_DOCS:
-            legacy = self.target / old
-            legacy.parent.mkdir(parents=True, exist_ok=True)
-            legacy.write_text("obsolete copy\n", encoding="utf-8")
-        code, _ = self.run_cli("--apply")
-        self.assertEqual(code, 0)
+        # Recreate older distributed copies to verify an upgrade removes old paths.
+        fixture_dir = Path(__file__).parent / "fixtures/legacy_docs"
+        for fixture in fixture_dir.glob("*.md"):
+            (self.target / ".agents/docs" / fixture.name).write_bytes(fixture.read_bytes())
+        code, output = self.run_cli("--apply")
+        self.assertEqual(code, 0, output)
         self.assertFalse(any((self.target / old).exists() for old in trail_install.LEGACY_DOCS))
+
+    def test_migrates_previous_layout_with_existing_skills_and_template(self):
+        old_document = self.target / ".agents/docs/trail/00_index.md"
+        old_document.parent.mkdir(parents=True)
+        old_document.write_text("[Custom guide](../../../guide.md)\n", encoding="utf-8")
+        (self.target / "guide.md").write_text("# Guide\n", encoding="utf-8")
+        old_template = self.target / ".agents/templates/trail/AGENTS.md.template"
+        old_template.parent.mkdir(parents=True)
+        template = "## TRAILの利用案内\n\n[TRAIL](.agents/docs/trail/00_index.md)\n"
+        old_template.write_text(template, encoding="utf-8")
+
+        old_skills = {}
+        for name in ("trail-init", "trail-workflow"):
+            relative = f".agents/skills/{name}/SKILL.md"
+            path = self.target / relative
+            path.parent.mkdir(parents=True)
+            content = f"# Previous {name}\n".encode()
+            path.write_bytes(content)
+            old_skills[relative] = hashlib.sha256(content).hexdigest()
+
+        with mock.patch.object(trail_install, "LEGACY_SKILL_SHA256", old_skills):
+            code, output = self.run_cli("--dry-run")
+            self.assertEqual(code, 0, output)
+            self.assertEqual(output.count("[更新（旧配布スキル）]"), 2)
+            self.assertTrue(old_document.is_file())
+            self.assertTrue(old_template.is_file())
+            for relative in old_skills:
+                self.assertEqual(
+                    hashlib.sha256((self.target / relative).read_bytes()).hexdigest(),
+                    old_skills[relative],
+                )
+            code, output = self.run_cli("--apply")
+            self.assertEqual(code, 0, output)
+
+        self.assertFalse(old_document.exists())
+        self.assertFalse(old_template.exists())
+        for relative in old_skills:
+            self.assertEqual((self.target / relative).read_bytes(), trail_install.source_path(relative).read_bytes())
+        self.assertEqual(
+            (self.target / ".agents/skills/trail-workflow/docs/00_index.md").read_text(encoding="utf-8"),
+            "[Custom guide](../../../../guide.md)\n",
+        )
+        self.assertEqual(
+            (self.target / ".agents/skills/trail-init/AGENTS.md.template").read_text(encoding="utf-8"),
+            template.replace(".agents/docs/trail/", ".agents/skills/trail-workflow/docs/"),
+        )
+
+    def test_skill_update_failure_restores_previous_skill_and_moved_doc(self):
+        old_doc = self.target / ".agents/docs/trail/01-branches.md"
+        old_doc.parent.mkdir(parents=True)
+        old_doc.write_bytes(b"# Previous guidance\r\n")
+        legacy_content = b"# Previous skill\r\n"
+        versions = {}
+        for name in ("trail-init", "trail-workflow"):
+            relative = f".agents/skills/{name}/SKILL.md"
+            path = self.target / relative
+            path.parent.mkdir(parents=True)
+            path.write_bytes(legacy_content)
+            versions[relative] = hashlib.sha256(legacy_content.replace(b"\r\n", b"\n")).hexdigest()
+        before = {path: path.read_bytes() for path in self.target.rglob("*") if path.is_file()}
+        real_replace = trail_install.os.replace
+        fail_target = self.target / ".agents/skills/trail-workflow/SKILL.md"
+
+        def fail_on_second_skill(source, destination):
+            if destination == fail_target:
+                raise OSError(errno.ENOSPC, "simulated skill update failure")
+            return real_replace(source, destination)
+
+        with mock.patch.object(trail_install, "LEGACY_SKILL_SHA256", versions), mock.patch.object(
+            trail_install.os, "replace", side_effect=fail_on_second_skill
+        ):
+            code, output = self.run_cli("--apply")
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("ロールバックしました", output)
+        self.assertEqual(
+            {path: path.read_bytes() for path in self.target.rglob("*") if path.is_file()},
+            before,
+        )
 
     def test_dry_run_reports_legacy_cleanup_and_apply_removes_it(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         old = self.target / old_relative
         new = self.target / new_relative
         old.parent.mkdir(parents=True)
         new.parent.mkdir(parents=True)
-        old.write_text("customized legacy content\n", encoding="utf-8")
+        content = (Path(__file__).parent / "fixtures/legacy_docs/01-branches.md").read_bytes()
+        content = content.replace(b"\n", b"\r\n")
+        old.write_bytes(content)
         new.write_bytes((trail_install.REPO_ROOT / new_relative).read_bytes())
 
         code, output = self.run_cli("--dry-run")
         self.assertEqual(code, 0)
         self.assertIn(f"[旧配置の削除対象] {old_relative}", output)
-        self.assertEqual(old.read_text(encoding="utf-8"), "customized legacy content\n")
+        self.assertEqual(old.read_bytes(), content)
 
         code, output = self.run_cli("--apply")
         self.assertEqual(code, 0)
         self.assertIn(f"[旧配置の削除対象] {old_relative}", output)
         self.assertFalse(old.exists())
 
+    def test_edited_legacy_files_are_reported_and_kept_separately_from_cleanup(self):
+        code, output = self.run_cli("--apply")
+        self.assertEqual(code, 0, output)
+        clean_relative = ".agents/docs/01-branches.md"
+        clean = self.target / clean_relative
+        clean.parent.mkdir(parents=True)
+        clean.write_bytes((Path(__file__).parent / "fixtures/legacy_docs/01-branches.md").read_bytes())
+        edited = (
+            ".agents/docs/trail/01-branches.md",
+            ".agents/templates/trail/AGENTS.md.template",
+        )
+        for relative in edited:
+            old = self.target / relative
+            old.parent.mkdir(parents=True, exist_ok=True)
+            new = self.target / trail_install.LEGACY_FILES[relative]
+            old.write_bytes(new.read_bytes() + b"\nLocal additions\n")
+
+        before = {path: path.read_bytes() for path in self.target.rglob("*") if path.is_file()}
+        for mode in ("--dry-run", "--apply"):
+            with self.subTest(mode=mode):
+                code, output = self.run_cli(mode)
+                self.assertEqual(code, 1, output)
+                self.assertIn(f"[削除候補（競合のため未適用）] {clean_relative}", output)
+                for relative in edited:
+                    new = trail_install.LEGACY_FILES[relative]
+                    self.assertIn(f"[競合（旧配置を保持）] {relative} → {new}", output)
+                    self.assertNotIn(f"[削除候補（競合のため未適用）] {relative}", output)
+                self.assertEqual(
+                    {path: path.read_bytes() for path in self.target.rglob("*") if path.is_file()},
+                    before,
+                )
+
+    def test_legacy_cleanup_failure_restores_deleted_file_contents_and_modes(self):
+        old_document = self.target / ".agents/docs/01-branches.md"
+        old_template = self.target / ".agents/templates/trail/AGENTS.md.template"
+        versions = {}
+        for path, content in (
+            (old_document, b"distributed legacy document\r\n"),
+            (old_template, b"distributed legacy template\n"),
+        ):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+            path.chmod(0o640)
+            old = path.relative_to(self.target).as_posix()
+            versions[old] = hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
+            new = trail_install.LEGACY_FILES[old]
+            destination = self.target / new
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes((trail_install.REPO_ROOT / new).read_bytes())
+
+        def file_state():
+            return {
+                path: (path.read_bytes(), stat.S_IMODE(path.stat().st_mode))
+                for path in self.target.rglob("*") if path.is_file()
+            }
+
+        before = file_state()
+        real_unlink = Path.unlink
+
+        def deny_template_unlink(path, *args, **kwargs):
+            if path == old_template:
+                self.assertFalse(old_document.exists())
+                raise PermissionError(errno.EACCES, "legacy template deletion denied", str(path))
+            return real_unlink(path, *args, **kwargs)
+
+        with mock.patch.object(trail_install, "LEGACY_FILE_SHA256", versions), mock.patch.object(
+            Path, "unlink", autospec=True, side_effect=deny_template_unlink
+        ):
+            code, output = self.run_cli("--apply")
+
+        self.assertEqual(code, 2, output)
+        self.assertIn("legacy template deletion denied", output)
+        self.assertIn("ロールバックしました", output)
+        self.assertEqual(file_state(), before)
+
     def test_conflict_marks_legacy_cleanup_as_not_applied(self):
         old_relative = ".agents/docs/01-branches.md"
-        new_relative = ".agents/docs/trail/01-branches.md"
+        new_relative = ".agents/skills/trail-workflow/docs/01-branches.md"
         old = self.target / old_relative
         new = self.target / new_relative
         old.parent.mkdir(parents=True)
         new.parent.mkdir(parents=True)
-        old.write_text("legacy content\n", encoding="utf-8")
+        content = (Path(__file__).parent / "fixtures/legacy_docs/01-branches.md").read_bytes()
+        old.write_bytes(content)
         new.write_text("custom canonical content\n", encoding="utf-8")
 
         code, output = self.run_cli("--apply")
 
         self.assertEqual(code, 1)
         self.assertIn(f"[削除候補（競合のため未適用）] {old_relative}", output)
-        self.assertEqual(old.read_text(encoding="utf-8"), "legacy content\n")
+        self.assertEqual(old.read_bytes(), content)
         self.assertEqual(new.read_text(encoding="utf-8"), "custom canonical content\n")
 
     def test_conflict_prevents_all_writes_and_shows_integration_proposals(self):
         (self.target / "AGENTS.md").write_text("custom agents\n", encoding="utf-8")
         (self.target / ".gitignore").write_text("custom ignore\n", encoding="utf-8")
-        conflict_path = " .agents/docs/trail/00_index.md".strip()
+        conflict_path = " .agents/skills/trail-workflow/docs/00_index.md".strip()
         conflict = self.target / conflict_path
         conflict.parent.mkdir(parents=True)
         conflict.write_text("custom index\n", encoding="utf-8")
@@ -1733,7 +1895,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertEqual((self.target / ".gitignore").read_text(encoding="utf-8"), "custom ignore\n")
         self.assertEqual(
             {path.relative_to(self.target) for path in self.target.rglob("*.md")},
-            {Path("AGENTS.md"), Path(".agents/docs/trail/00_index.md")},
+            {Path("AGENTS.md"), Path(".agents/skills/trail-workflow/docs/00_index.md")},
         )
 
     def test_manifest_excludes_credentials(self):
@@ -1763,25 +1925,25 @@ class TrailInstallTests(unittest.TestCase):
         self.assertEqual(agents.read_text(encoding="utf-8"), "custom agents\n")
         self.assertTrue(gitignore.read_text(encoding="utf-8").startswith("custom ignore\n"))
         self.assertTrue(trail_install.env_ignore_rules_are_effective(self.target.resolve()))
-        template = trail_install.REPO_ROOT / ".agents/templates/trail/AGENTS.md.template"
+        template = trail_install.REPO_ROOT / ".agents/skills/trail-init/AGENTS.md.template"
         self.assertEqual(
-            (self.target / ".agents/templates/trail/AGENTS.md.template").read_bytes(),
+            (self.target / ".agents/skills/trail-init/AGENTS.md.template").read_bytes(),
             template.read_bytes(),
         )
-        installed_guidance = (self.target / ".agents/templates/trail/AGENTS.md.template").read_text(
+        installed_guidance = (self.target / ".agents/skills/trail-init/AGENTS.md.template").read_text(
             encoding="utf-8"
         )
         self.assertIn("03-labels.md", installed_guidance)
 
     def test_manifest_installs_template_but_never_root_agents_file(self):
         manifest = trail_install.load_manifest()
-        self.assertIn(".agents/templates/trail/AGENTS.md.template", manifest)
+        self.assertIn(".agents/skills/trail-init/AGENTS.md.template", manifest)
         self.assertNotIn("AGENTS.md", manifest)
         self.assertEqual(self.run_cli("--apply")[0], 0)
         self.assertFalse((self.target / "AGENTS.md").exists())
 
     def test_agents_template_is_a_tag_free_markdown_section(self):
-        template = (trail_install.REPO_ROOT / ".agents/templates/trail/AGENTS.md.template").read_text(
+        template = (trail_install.REPO_ROOT / ".agents/skills/trail-init/AGENTS.md.template").read_text(
             encoding="utf-8"
         )
         self.assertTrue(template.startswith("## TRAILの利用案内\n"))
@@ -1922,13 +2084,13 @@ class TrailInstallTests(unittest.TestCase):
         self.assertIn("一致する候補がない、複数候補に曖昧、一部編集・追記済み", skill)
         self.assertIn("既知版と推測せず停止する", skill)
         self.assertIn("一意に一致した場合も自動更新せず", skill)
-        self.assertIn("承認前は `AGENTS.md` を作成・変更しない", skill)
+        self.assertIn("承認前は既存の `AGENTS.md` を変更しない", skill)
 
     def test_rollback_unlink_failure_reports_incomplete_recovery_and_remaining_path(self):
         real_open = trail_install.os.open
         real_unlink = Path.unlink
         calls = 0
-        remaining = self.target.resolve() / ".agents/docs/trail/00_index.md"
+        remaining = self.target.resolve() / ".agents/skills/trail-workflow/docs/00_index.md"
 
         def fail_on_second_open(*args, **kwargs):
             nonlocal calls
@@ -1949,11 +2111,11 @@ class TrailInstallTests(unittest.TestCase):
 
         self.assertEqual(code, 2)
         self.assertTrue(remaining.is_file())
-        self.assertEqual(remaining.read_bytes(), trail_install.source_path(".agents/docs/trail/00_index.md").read_bytes())
+        self.assertEqual(remaining.read_bytes(), trail_install.source_path(".agents/skills/trail-workflow/docs/00_index.md").read_bytes())
         self.assertIn("simulated initial write failure", output)
         self.assertIn("Rollback incomplete", output)
         self.assertIn("manual recovery required", output)
-        self.assertIn("remove file: .agents/docs/trail/00_index.md", output)
+        self.assertIn("remove file: .agents/skills/trail-workflow/docs/00_index.md", output)
         self.assertIn(f"errno={errno.EACCES}", output)
         self.assertIn("Remaining paths:", output)
         self.assertNotIn("sensitive rollback detail", output)
@@ -1963,7 +2125,7 @@ class TrailInstallTests(unittest.TestCase):
     def test_rollback_directory_failure_reports_empty_remaining_directory(self):
         real_open = trail_install.os.open
         real_rmdir = Path.rmdir
-        remaining = self.target.resolve() / ".agents/docs/trail"
+        remaining = self.target.resolve() / ".agents/skills/trail-workflow/docs"
         calls = 0
 
         def fail_on_second_open(*args, **kwargs):
@@ -1987,8 +2149,8 @@ class TrailInstallTests(unittest.TestCase):
         self.assertTrue(remaining.is_dir())
         self.assertEqual(list(remaining.iterdir()), [])
         self.assertIn("Rollback incomplete", output)
-        self.assertIn("remove directory: .agents/docs/trail", output)
-        self.assertIn("Remaining paths:\n  - .agents\n  - .agents/docs\n  - .agents/docs/trail", output)
+        self.assertIn("remove directory: .agents/skills/trail-workflow/docs", output)
+        self.assertIn("Remaining paths:\n  - .agents\n  - .agents/skills\n  - .agents/skills/trail-workflow\n  - .agents/skills/trail-workflow/docs", output)
         self.assertIn("simulated initial write failure", output)
         self.assertNotIn("sensitive directory detail", output)
         self.assertNotIn("ロールバックしました", output)
@@ -1996,8 +2158,8 @@ class TrailInstallTests(unittest.TestCase):
     def test_rollback_continues_removing_other_files_after_unlink_failure(self):
         real_open = trail_install.os.open
         real_unlink = Path.unlink
-        first = self.target.resolve() / ".agents/docs/trail/00_index.md"
-        remaining = self.target.resolve() / ".agents/docs/trail/01-branches.md"
+        first = self.target.resolve() / ".agents/skills/trail-workflow/docs/00_index.md"
+        remaining = self.target.resolve() / ".agents/skills/trail-workflow/docs/01-branches.md"
         calls = 0
 
         def fail_on_third_open(*args, **kwargs):
@@ -2021,10 +2183,10 @@ class TrailInstallTests(unittest.TestCase):
         self.assertFalse(first.exists())
         self.assertTrue(remaining.is_file())
         self.assertIn("Rollback incomplete", output)
-        self.assertIn("remove file: .agents/docs/trail/01-branches.md", output)
+        self.assertIn("remove file: .agents/skills/trail-workflow/docs/01-branches.md", output)
         remaining_report = output.split("Remaining paths:\n", 1)[1].split("Restore targets", 1)[0]
-        self.assertIn(".agents/docs/trail/01-branches.md", remaining_report)
-        self.assertNotIn(".agents/docs/trail/00_index.md", remaining_report)
+        self.assertIn(".agents/skills/trail-workflow/docs/01-branches.md", remaining_report)
+        self.assertNotIn(".agents/skills/trail-workflow/docs/00_index.md", remaining_report)
         self.assertIn("remove directory:", output)
         self.assertNotIn("sensitive rollback detail", output)
 
@@ -2036,7 +2198,7 @@ class TrailInstallTests(unittest.TestCase):
                 root = Path(temp).resolve()
                 first = root / ".agents/docs/01-branches.md"
                 second = root / ".agents/docs/02-issues.md"
-                destination = root / ".agents/docs/trail/01-branches.md"
+                destination = root / ".agents/skills/trail-workflow/docs/01-branches.md"
                 first.parent.mkdir(parents=True)
                 original = b"[Guide](../../guide.md)\n"
                 first.write_bytes(original)
@@ -2065,15 +2227,15 @@ class TrailInstallTests(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertFalse(first.exists())
                 self.assertTrue(destination.is_file())
-                expected = original if failure_kind == "rename" else b"[Guide](../../../guide.md)\n"
+                expected = original if failure_kind == "rename" else b"[Guide](../../../../guide.md)\n"
                 self.assertEqual(destination.read_bytes(), expected)
                 self.assertEqual(second.read_bytes(), b"# Second document\n")
-                self.assertFalse((root / ".agents/docs/trail/00_index.md").exists())
+                self.assertFalse((root / ".agents/skills/trail-workflow/docs/00_index.md").exists())
                 self.assertIn("simulated migration failure", text)
                 self.assertIn("Rollback incomplete", text)
-                self.assertIn("restore document: .agents/docs/01-branches.md <- .agents/docs/trail/01-branches.md", text)
+                self.assertIn("restore document: .agents/docs/01-branches.md <- .agents/skills/trail-workflow/docs/01-branches.md", text)
                 self.assertIn("Restore targets requiring confirmation:\n  - .agents/docs/01-branches.md", text)
-                self.assertIn("Remaining paths:\n  - .agents/docs/trail\n  - .agents/docs/trail/01-branches.md", text)
+                self.assertIn("Remaining paths:\n  - .agents/skills\n  - .agents/skills/trail-workflow\n  - .agents/skills/trail-workflow/docs\n  - .agents/skills/trail-workflow/docs/01-branches.md", text)
                 self.assertNotIn("sensitive", text)
                 self.assertNotIn("ロールバックしました", text)
 
@@ -2110,7 +2272,7 @@ class TrailInstallTests(unittest.TestCase):
         real_open = trail_install.os.open
         real_unlink = Path.unlink
         real_lstat = Path.lstat
-        remaining = self.target.resolve() / ".agents/docs/trail/00_index.md"
+        remaining = self.target.resolve() / ".agents/skills/trail-workflow/docs/00_index.md"
         calls = 0
         rollback_started = False
 
@@ -2142,7 +2304,7 @@ class TrailInstallTests(unittest.TestCase):
         self.assertTrue(remaining.is_file())
         self.assertIn("simulated initial write failure", output)
         self.assertIn("Rollback incomplete", output)
-        self.assertIn(".agents/docs/trail/00_index.md (state unavailable)", output)
+        self.assertIn(".agents/skills/trail-workflow/docs/00_index.md (state unavailable)", output)
         self.assertNotIn("sensitive", output)
 
     def test_copy_failure_rolls_back_created_files_and_directories(self):

@@ -30,7 +30,7 @@ class ReviewContextContractTests(unittest.TestCase):
         text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '必須かどうかは、利用文脈に照らして総合的に判断する',
-            '通常利用で起こるか、どの契約が破られるか、実際の影響、代替経路の有無、回復可能性を考慮する',
+            '通常利用で起こるか、どの契約が破られるか、実際の影響、代替経路の有無、回復可能性',
             '表示不具合にも同じ基準を適用し、一律に提案としない',
             '必要な項目が表示されず、利用者が確認済みと誤認して先に進むおそれがある場合は必須になり得る',
         ):

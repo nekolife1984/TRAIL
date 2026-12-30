@@ -26,6 +26,41 @@ class ReviewContextContractTests(unittest.TestCase):
                 self.assertIn(phrase, text)
         self.assertEqual(text.count('- 利用文脈：想定ユーザー'), 2)
 
+    def test_required_findings_consider_context_and_impact(self):
+        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        for phrase in (
+            '必須かどうかは、利用文脈に照らして総合的に判断する',
+            '通常利用で起こるか、どの契約が破られるか、実際の影響、代替経路の有無、回復可能性を考慮する',
+            '表示不具合にも同じ基準を適用し、一律に提案としない',
+            '必要な項目が表示されず、利用者が確認済みと誤認して先に進むおそれがある場合は必須になり得る',
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_initial_review_includes_invariants_and_combination_table(self):
+        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        for phrase in (
+            '初回レビューの依頼には、受け入れ条件・差分・利用文脈に加えて次の2点を添える',
+            '今回守る不変条件：変更後も成立すべき条件',
+            '組み合わせ表：入力や状態の組み合わせと期待結果',
+            '小さな変更で該当しない項目は、その旨を明示すれば省略できる',
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
+    def test_re_review_covers_the_full_diff_and_three_priorities(self):
+        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        for phrase in (
+            '指摘対応で差分が変わった場合は、過去のレビュー結果を流用せず、変更後の最終差分全体を再レビューする',
+            '次の3点を重点的に確認する',
+            '前回の指摘が解消されたか',
+            '修正が共通処理の利用箇所にどう影響するか',
+            '合意した不変条件が維持されているか',
+            '重点外でも、正しさ・安全性を損なう問題を見つけたら指摘できる',
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_workflow_transmits_context_and_tracks_rejection(self):
         text = (ROOT / '.agents/skills/trail-workflow/SKILL.md').read_text(encoding='utf-8')
         for phrase in (

@@ -3,38 +3,32 @@
 TRAIL（Tracking, Review, And Issue Labels）は、AIコーディングエージェントと開発するリポジトリ向けのGitHubワークフローテンプレートです。
 [AIDE](https://github.com/nekolife1984/AIDE)から派生しました。
 GitHub Projectは不要で、4つのIssueラベルで進捗を管理します。
-初期設定は trail-init が案内します。
-`AGENTS.md`からIssue運用・品質・セキュリティの資料と、初期化・開発フローのスキルを参照できます。
+初期設定は trail スキルの初期化手順が案内します。
+`AGENTS.md`からIssue運用・品質・セキュリティの資料と、初期化・開発フローの入口スキルを参照できます。
 
 ## 既存リポジトリへ導入する
 
-導入先リポジトリのルートで、両方のスキルを追加します。インストール先を聞かれたらプロジェクトを選びます。
+導入先リポジトリのルートで、スキルを追加します。インストール先を聞かれたらプロジェクトを選びます。
 
 ```sh
-npx skills add nekolife1984/TRAIL --skill 'trail-*'
-```
-
-ワイルドカードに対応していない旧バージョンの skills CLI では、スキル名を明示します。
-
-```sh
-npx skills add nekolife1984/TRAIL --skill trail-init --skill trail-workflow
+npx skills add nekolife1984/TRAIL --skill trail
 ```
 
 エージェントの選択では、プロジェクトの `.agents/skills/` に配置する Codex や Cursor を少なくとも一つ選びます。Claude Code を使う場合は併せて選びます。Claude Code だけを選ぶと、`.claude/skills/` にのみコピーされることがあります。
 
-追加後、リポジトリのルートで両方の `SKILL.md` があることを確認します。確認コマンドが失敗した場合は、エージェントとインストール先を選び直してください。
+追加後、リポジトリのルートで `SKILL.md` があることを確認します。確認コマンドが失敗した場合は、エージェントとインストール先を選び直してください。
 
 ```sh
-test -f .agents/skills/trail-init/SKILL.md && test -f .agents/skills/trail-workflow/SKILL.md
+test -f .agents/skills/trail/SKILL.md
 ```
 
 配置を確認したら、AIエージェントに次のように依頼します。
 
 ```text
-このリポジトリの .agents/skills/trail-init/SKILL.md を読み、trail-init を実行してください。
+このリポジトリの .agents/skills/trail/SKILL.md を読み、trail の初期化手順を実行してください。
 ```
 
-[trail-init](.agents/skills/trail-init/SKILL.md)は、同梱のテンプレートから未作成の `AGENTS.md` を生成します。既存の案内に不足があれば追記案を示して確認を待ちます。共有 `.gitignore` の環境ファイル除外ルールも確認し、GitHubで不足している状態ラベルを初期化します。ラベルの初期化には[GitHub認証](#github認証とラベルの初期化)が必要です。
+[trailスキル](.agents/skills/trail/SKILL.md)は、同梱の初期化手順とテンプレートから未作成の `AGENTS.md` を生成します。既存の案内に不足があれば追記案を示して確認を待ちます。共有 `.gitignore` の環境ファイル除外ルールも確認し、GitHubで不足している状態ラベルを初期化します。ラベルの初期化には[GitHub認証](#github認証とラベルの初期化)が必要です。
 
 ## GitHub認証とラベルの初期化
 
@@ -50,7 +44,7 @@ gh auth status --hostname "$GH_HOST"
 ```
 
 既存ラベルの色や説明を保持し、不足している状態ラベルを作成します。
-開始後の運用は[Issueの状態ラベル](.agents/skills/trail-workflow/docs/03-labels.md)を参照してください。
+開始後の運用は[Issueの状態ラベル](.agents/skills/trail/docs/03-labels.md)を参照してください。
 
 ## 代替手段として trail-install を使う
 
@@ -81,7 +75,7 @@ python3 /path/to/TRAIL/scripts/trail_install.py /path/to/existing-repository --a
 
 競合があれば、全件を表示して書き込みを停止します。競合ファイルを手動で統合してから再実行してください。
 旧配置の競合は、必要な記載を新配置に手動で統合し、旧ファイルを退避してください。統合後の新配置が配布内容と異なる場合、再実行時には新配置のファイルが競合として表示されることがあります。
-導入・移行後は上記の手順で trail-init を実行します。旧配置を参照する `AGENTS.md` があれば、既存記載を保つリンクの更新案を確認します。
+導入・移行後は上記の手順で trail の初期化手順を実行します。旧配置を参照する `AGENTS.md` があれば、既存記載を保つリンクの更新案を確認します。
 
 既存の `.gitignore` がある場合は、リポジトリルートの `.gitignore` で `.env`、`.env.local`、`.env.production`、`.env.development`、`.env.test.local` が無視され、`.env.example` が無視されていないことをGitで確認します。`!*.staging` などの否定パターンからも候補を生成し、後続ルールを含めて `.env.*` が再び追跡可能になるか確認します。
 不足時は `.env`、`.env.*`、`!.env.example` の追記案を表示します。
@@ -103,13 +97,13 @@ git clone https://<HOST>/<OWNER>/<REPOSITORY>.git
 cd <REPOSITORY>
 ```
 
-clone後は上記の認証を確認し、AIエージェントに trail-init の実行を依頼します。
+clone後は上記の認証を確認し、AIエージェントに trail の初期化手順の実行を依頼します。
 
 ## 詳細
 
-- [開発ルール目次](.agents/skills/trail-workflow/docs/00_index.md)
-- [Issueの状態ラベル](.agents/skills/trail-workflow/docs/03-labels.md)
-- [開発フローの実行順序と参照先](.agents/skills/trail-workflow/SKILL.md)
-- [初期化の手順](.agents/skills/trail-init/SKILL.md)
+- [開発ルール目次](.agents/skills/trail/docs/00_index.md)
+- [Issueの状態ラベル](.agents/skills/trail/docs/03-labels.md)
+- [開発フローの実行順序と参照先](.agents/skills/trail/SKILL.md)
+- [初期化の手順](.agents/skills/trail/references/init.md)
 - [既存リポジトリ向け導入スクリプト](scripts/trail_install.py)
 - [MITライセンス](LICENSE)

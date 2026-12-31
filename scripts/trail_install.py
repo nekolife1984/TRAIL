@@ -28,8 +28,8 @@ HTML_BLOCK_TAGS = frozenset(
 SOURCE_FALLBACKS = {
     ".gitignore": Path("scripts") / "templates" / "gitignore",
 }
-WORKFLOW_DOCS = ".agents/skills/trail-workflow/docs"
-AGENTS_TEMPLATE = ".agents/skills/trail-init/AGENTS.md.template"
+WORKFLOW_DOCS = ".agents/skills/trail/docs"
+AGENTS_TEMPLATE = ".agents/skills/trail/AGENTS.md.template"
 LEGACY_DOCS = {
     f"{directory}/{name}.md": f"{WORKFLOW_DOCS}/{name}.md"
     for directory in (".agents/docs", ".agents/docs/trail")
@@ -48,6 +48,28 @@ LEGACY_DOCS = {
 LEGACY_FILES = {
     **LEGACY_DOCS,
     ".agents/templates/trail/AGENTS.md.template": AGENTS_TEMPLATE,
+}
+# 移行する文書内のリンクだけを新配置へ向け直す対応。入口trail1本への統一で
+# 旧スキル名の配布は終了したが、旧スキル自体の移行・削除は行わない。
+LEGACY_LINK_TARGETS = {
+    **LEGACY_FILES,
+    **{
+        f".agents/skills/trail-workflow/docs/{name}.md": f"{WORKFLOW_DOCS}/{name}.md"
+        for name in (
+            "00_index",
+            "01-branches",
+            "02-issues",
+            "03-labels",
+            "04-workflow",
+            "05-quality",
+            "06-security",
+            "07-review",
+            "08-commit-messages",
+        )
+    },
+    ".agents/skills/trail-workflow/SKILL.md": ".agents/skills/trail/SKILL.md",
+    ".agents/skills/trail-init/SKILL.md": ".agents/skills/trail/references/init.md",
+    ".agents/skills/trail-init/AGENTS.md.template": AGENTS_TEMPLATE,
 }
 # 旧配置の配布内容のSHA-256（CRLFは正規化）。
 LEGACY_FILE_SHA256 = {
@@ -77,11 +99,10 @@ LEGACY_DOC_MIGRATION_SHA256 = {
 }
 
 
-# リンク先が旧配置の既知の配布版スキルだけを更新する。
-LEGACY_SKILL_SHA256 = {
-    ".agents/skills/trail-init/SKILL.md": "dfa324b9420dee4c57e831e5f298eaa5cbe676dc506735cf56c357cdbc1a5fa8",
-    ".agents/skills/trail-workflow/SKILL.md": "09e873f2c56eb7d0673a52d0333c3ced31012a1c23f4185cc1c3c3005d0840e2",
-}
+# 未編集の旧配布スキルだけを同パスで更新する。入口trail1本への統一で
+# 旧スキル名の配布は終了し、現行世代のハッシュは未登録のため空である。
+# 次世代で同パス更新を行う際に、現行版のハッシュをここへ登録する。
+LEGACY_SKILL_SHA256: dict[str, str] = {}
 
 
 class InstallError(Exception):
@@ -1043,7 +1064,7 @@ def _preserve_migrated_links(
         # The template's Markdown is rendered at the repository root.
         old_parent = new_parent = root
     resolved_legacy_documents = {
-        (root / source).resolve(): root / destination for source, destination in LEGACY_FILES.items()
+        (root / source).resolve(): root / destination for source, destination in LEGACY_LINK_TARGETS.items()
     }
     resolved_planned_files = {(root / relative).resolve() for relative in planned_files}
     replacements: list[tuple[int, int, str]] = []

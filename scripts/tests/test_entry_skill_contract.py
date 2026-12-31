@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -10,8 +11,10 @@ class EntrySkillContractTests(unittest.TestCase):
     def setUp(self):
         self.text = ENTRY.read_text(encoding='utf-8')
         self.init = (ENTRY.parent / 'references/init.md').read_text(encoding='utf-8')
-        self.startup_section = self.text.split('## 開始時の確認', 1)[1].split('## 工程と参照先', 1)[0]
-        self.startup = self.startup_section.split('\n4. ', 1)[1]
+        startup_section = self.text.split('## 開始時の確認', 1)[1].split('## 工程と参照先', 1)[0]
+        parts = re.split(r'(?m)^[ \t]*([0-9]+)\.[ \t]+', startup_section)
+        self.startup_items = dict(zip(parts[1::2], parts[2::2]))
+        self.startup = self.startup_items['4']
 
     def test_description_covers_init_and_daily_work(self):
         frontmatter = self.text.split('---', 2)[1].splitlines()
@@ -126,8 +129,7 @@ class EntrySkillContractTests(unittest.TestCase):
                 self.assertIn(phrase, record)
 
     def test_init_only_request_skips_boundary_confirmation(self):
-        first_item = self.startup_section.split('\n1. ', 1)[1].split('\n2. ', 1)[0]
         self.assertIn(
             '初期化のみの依頼では、終了境界は初期化の完了に定まるため、この確認は不要。',
-            first_item,
+            self.startup_items['1'],
         )

@@ -31,8 +31,8 @@ class GitignoreConfirmationTests(unittest.TestCase):
         self.assertEqual(self.ignore.read_bytes(), original)
         self.assertFalse((self.root / ".agents").exists())
 
-    def test_trail_init_requires_shared_env_coverage_without_other_exceptions(self):
-        skill = trail_install.REPO_ROOT / ".agents/skills/trail-init/SKILL.md"
+    def test_init_requires_shared_env_coverage_without_other_exceptions(self):
+        skill = trail_install.REPO_ROOT / ".agents/skills/trail/references/init.md"
         section = skill.read_text(encoding="utf-8").split("## 共有 .gitignore の確認\n", 1)[1]
         requirements = section.split("不足があれば", 1)[0]
         self.assertIn("共有 `.gitignore` に `.env.*` 全体をカバーする除外ルール", requirements)

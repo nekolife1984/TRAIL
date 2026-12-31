@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class ReviewContextContractTests(unittest.TestCase):
     def test_context_and_rejection_are_part_of_review_rules(self):
-        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '想定ユーザー', '動作環境', 'データの性質', '個人・ローカル限定',
             '不特定多数・外部アクセスあり', '原則として必須にしない',
@@ -27,7 +27,7 @@ class ReviewContextContractTests(unittest.TestCase):
         self.assertEqual(text.count('- 利用文脈：想定ユーザー'), 2)
 
     def test_required_findings_consider_context_and_impact(self):
-        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '必須かどうかは、利用文脈に照らして総合的に判断する',
             '通常利用で起こるか、どの契約が破られるか、実際の影響、代替経路の有無、回復可能性',
@@ -38,7 +38,7 @@ class ReviewContextContractTests(unittest.TestCase):
                 self.assertIn(phrase, text)
 
     def test_initial_review_includes_invariants_and_combination_table(self):
-        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '初回レビューの依頼には、受け入れ条件・差分・利用文脈に加えて次の2点を添える',
             '今回守る不変条件：変更後も成立すべき条件',
@@ -49,7 +49,7 @@ class ReviewContextContractTests(unittest.TestCase):
                 self.assertIn(phrase, text)
 
     def test_re_review_covers_the_full_diff_and_three_priorities(self):
-        text = (ROOT / '.agents/skills/trail-workflow/docs/07-review.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/docs/07-review.md').read_text(encoding='utf-8')
         for phrase in (
             '指摘対応で差分が変わった場合は、過去のレビュー結果を流用せず、変更後の最終差分全体を再レビューする',
             '次の3点を重点的に確認する',
@@ -62,7 +62,7 @@ class ReviewContextContractTests(unittest.TestCase):
                 self.assertIn(phrase, text)
 
     def test_workflow_transmits_context_and_tracks_rejection(self):
-        text = (ROOT / '.agents/skills/trail-workflow/SKILL.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/SKILL.md').read_text(encoding='utf-8')
         for phrase in (
             '想定ユーザー・動作環境', '結果と利用文脈', '過剰な必須指摘の不採用', '文脈変更時に再評価',
             '個人情報等を扱う変更でのデータの性質の明示は[レビュールール](docs/07-review.md#利用文脈)に従い必須',

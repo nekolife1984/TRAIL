@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class PrBodyContractTests(unittest.TestCase):
     def setUp(self):
-        text = (ROOT / '.agents/skills/trail-workflow/docs/04-workflow.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/docs/04-workflow.md').read_text(encoding='utf-8')
         self.section = text.split('## PR本文\n', 1)[1].split('## レビュー指摘\n', 1)[0]
 
     def test_pr_body_guidance(self):
@@ -74,7 +74,7 @@ class PrBodyContractTests(unittest.TestCase):
                     self.assertIn(phrase, excerpt)
 
     def test_workflow_requires_pr_body_guidance(self):
-        text = (ROOT / '.agents/skills/trail-workflow/SKILL.md').read_text(encoding='utf-8')
+        text = (ROOT / '.agents/skills/trail/SKILL.md').read_text(encoding='utf-8')
         row = next(line for line in text.splitlines() if line.startswith('| PR作成・更新 |'))
         for phrase in (
             '背景・目的・変更内容・検証・リスク／残課題・関連Issueの6節',

@@ -9,6 +9,7 @@ ENTRY = ROOT / '.agents/skills/trail/SKILL.md'
 class EntrySkillContractTests(unittest.TestCase):
     def setUp(self):
         self.text = ENTRY.read_text(encoding='utf-8')
+        self.init = (ENTRY.parent / 'references/init.md').read_text(encoding='utf-8')
         startup = self.text.split('## 開始時の確認', 1)[1].split('## 工程と参照先', 1)[0]
         self.startup = startup.split('\n4. ', 1)[1]
 
@@ -69,10 +70,32 @@ class EntrySkillContractTests(unittest.TestCase):
         self.assertLess(self.startup.index(prompt), self.startup.index(consent))
         self.assertIn('references/init.md#初期化を断った場合の記録', self.startup)
 
+    def test_daily_resume_limits_proposals_and_changes_to_approved_gaps(self):
+        scope = self.init.split('## 処理対象の確認', 1)[1].split('## 実行前の配置確認', 1)[0]
+        for section in (self.startup, scope):
+            with self.subTest(section=section):
+                self.assertIn('日常作業からの再開時は、承諾を得た不足項目だけを処理対象とし、', section)
+                self.assertIn('辞退済みの項目を提案・変更から除外する', section)
+                self.assertIn('明示依頼の範囲に含まれることを確認できた場合だけ変更を提案・実施する', section)
+        self.assertIn('承諾を得たラベル名、パス、リンク先、除外条件を初期化手順へ引き継ぐ', self.startup)
+        self.assertIn('入口から引き継いだラベル名、パス、リンク先、除外条件を確認する', scope)
+        self.assertIn('対象外の項目だけを扱う手順は省略する', scope)
+        self.assertIn('処理対象の除外条件に不足があれば', self.init)
+
+    def test_env_check_reports_tracked_paths_even_after_decline(self):
+        env_check = self.startup.split('   - `git check-ignore', 1)[1].split('不足がなければ', 1)[0]
+        env_init = self.init.split('## 共有 .gitignore の確認', 1)[1].split('## AGENTS.md案内', 1)[0]
+        for section in (env_check, env_init):
+            with self.subTest(section=section):
+                self.assertIn("git ls-files -- ':(glob)**/.env' ':(glob)**/.env.*' ':(exclude,glob)**/.env.example'", section)
+                self.assertIn('追跡されていないことを確認する', section)
+                self.assertIn('追跡中の環境ファイルはパスごとに不足項目として報告する', section)
+        for section in (self.startup, env_init):
+            self.assertIn('辞退済みでも追跡中のパスは報告し、同じ項目の初期化は再提案しない', section)
+
     def test_init_resumes_only_gaps_and_updates_declined_record(self):
-        text = (ENTRY.parent / 'references/init.md').read_text(encoding='utf-8')
-        self.assertIn('既存のラベルと記載を保持して不足分だけを対象にする', text)
-        record = text.split('## 初期化を断った場合の記録', 1)[1]
+        self.assertIn('既存のラベルと記載を保持して不足分だけを対象にする', self.init)
+        record = self.init.split('## 初期化を断った場合の記録', 1)[1]
         for phrase in (
             '.trail/init-declined.md',
             '# 初期化を断った項目',

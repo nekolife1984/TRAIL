@@ -8,4 +8,4 @@
 ### Issueの状態ラベル
 
 - Issueの進捗は[状態ラベル](.agents/skills/trail/docs/03-labels.md)で管理します。
-- 状態ラベルが未作成なら[trailスキル](.agents/skills/trail/SKILL.md)の初期化手順で不足分を作成してください。
+- 状態ラベルが不足している場合は[trailスキル](.agents/skills/trail/SKILL.md)の開始時の確認に従ってください。

@@ -1658,10 +1658,8 @@ class TrailInstallTests(unittest.TestCase):
             legacy.parent.mkdir(parents=True, exist_ok=True)
             content = (trail_install.REPO_ROOT / new).read_bytes()
             # 旧配置fixtureでは正本文書からスキルへの相対パスを一段浅くする。
-            if old.endswith("00_index.md"):
+            if old.endswith(("00_index.md", "03-labels.md")):
                 content = content.replace(b"../SKILL.md", b"../skills/trail-workflow/SKILL.md")
-            if old.endswith("03-labels.md"):
-                content = content.replace(b"../references/init.md", b"../skills/trail-init/SKILL.md")
             legacy.write_bytes(content)
 
         code, output = self.run_cli("--dry-run")

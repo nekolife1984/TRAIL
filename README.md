@@ -30,6 +30,12 @@ test -f .agents/skills/trail/SKILL.md
 
 [trailスキル](.agents/skills/trail/SKILL.md)は、同梱の初期化手順とテンプレートから未作成の `AGENTS.md` を生成します。既存の案内に不足があれば追記案を示して確認を待ちます。共有 `.gitignore` の環境ファイル除外ルールも確認し、GitHubで不足している状態ラベルを初期化します。ラベルの初期化には[GitHub認証](#github認証とラベルの初期化)が必要です。
 
+### 旧スキルから入れ替える
+
+`trail-workflow` と `trail-init` を導入済みのリポジトリに `trail` を追加すると、新旧のスキルが並存します。
+削除前に `AGENTS.md` などが旧スキルのパスを参照していないか確認し、必要に応じて参照先を更新してください。
+旧フォルダ `.agents/skills/trail-workflow/` と `.agents/skills/trail-init/` の内容を確認してから、手動で削除してください。
+
 ## GitHub認証とラベルの初期化
 
 GitとGitHub CLI（`gh`）、対象リポジトリのIssueやラベルを操作できるGitHubアカウントを用意します。

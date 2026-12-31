@@ -10,31 +10,47 @@ class EntrySkillContractTests(unittest.TestCase):
     def setUp(self):
         self.text = ENTRY.read_text(encoding='utf-8')
         self.init = (ENTRY.parent / 'references/init.md').read_text(encoding='utf-8')
-        startup = self.text.split('## 開始時の確認', 1)[1].split('## 工程と参照先', 1)[0]
-        self.startup = startup.split('\n4. ', 1)[1]
+        self.startup_section = self.text.split('## 開始時の確認', 1)[1].split('## 工程と参照先', 1)[0]
+        self.startup = self.startup_section.split('\n4. ', 1)[1]
 
     def test_description_covers_init_and_daily_work(self):
-        self.assertIn('name: trail', self.text)
+        frontmatter = self.text.split('---', 2)[1].splitlines()
+        self.assertIn('name: trail', frontmatter)
         description = next(
-            line for line in self.text.splitlines() if line.startswith('description:')
+            line for line in frontmatter if line.startswith('description:')
         )
-        for phrase in ('初期化・照合', 'Issueの起票・対応', 'PRレビュー'):
+        for phrase in ('初期化・照合', 'Issueの起票・対応', '実装', 'PRレビュー', '作業の再開・中断'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, description)
 
     def test_init_read_conditions_are_consistent_across_entry_sections(self):
         role = self.text.split('## 役割・使用条件', 1)[1].split('## 開始時の確認', 1)[0]
-        row = next(line for line in self.text.splitlines() if line.startswith('| 初期化 |'))
-        for section in (role, self.startup, row):
-            with self.subTest(section=section.splitlines()[0]):
-                self.assertIn('初期化・照合を明示的に依頼された場合', section)
-                self.assertIn('承諾を得', section)
-                self.assertIn('初期化手順を読まない', section)
-        for section in (role, row):
-            self.assertIn('未設定や途中停止による不足', section)
-            self.assertIn('設定済みの日常作業では初期化手順を読まない', section)
-        for section in (self.startup, row):
-            self.assertIn('[初期化手順](references/init.md)', section)
+        for condition in (
+            '初期化・照合を明示的に依頼された場合は初期化手順を読む。',
+            '未設定や途中停止による不足を検出した場合は、開始時の確認で承諾を得てから初期化手順を読む。',
+            '設定済みの日常作業では初期化手順を読まない。',
+        ):
+            with self.subTest(condition=condition):
+                self.assertIn(condition, role.splitlines())
+
+        startup_lines = [line.strip() for line in self.startup.splitlines()]
+        for condition in (
+            '初期化・照合を明示的に依頼された場合は、対象リポジトリを確認して[初期化手順](references/init.md)を読んで進む。',
+            '不足がなければ設定済みの日常作業として、初期化手順を読まない。',
+            '承諾を得た場合だけ初期化手順を読んで不足分から再開する。',
+        ):
+            with self.subTest(condition=condition):
+                self.assertIn(condition, startup_lines)
+
+        workflow = self.text.split('## 工程と参照先', 1)[1].split('## 停止条件・注意点', 1)[0]
+        row = next(line for line in workflow.splitlines() if line.startswith('| 初期化 |'))
+        _, _, reference, condition, _ = row.split('|')
+        self.assertIn('[初期化手順](references/init.md)', reference)
+        self.assertEqual(
+            condition.strip(),
+            '初期化・照合を明示的に依頼された場合、または未設定や途中停止による不足を検出して承諾を得た場合だけ読み、'
+            '設定済みの日常作業では初期化手順を読まない。',
+        )
 
     def test_startup_checks_four_requirements_before_reading_init(self):
         checks = [line.strip() for line in self.startup.splitlines() if line.startswith('   - ')]
@@ -55,7 +71,6 @@ class EntrySkillContractTests(unittest.TestCase):
 
     def test_daily_work_requires_consent_for_new_gaps_only(self):
         for phrase in (
-            '不足がなければ設定済みの日常作業として、初期化手順を読まない',
             '`.trail/init-declined.md` に記録された不足項目は再提案しない',
             '記録が読めない、または形式を判別できない場合は、不足の提示時にその旨を伝え、推測で上書きしない',
             '日常作業の依頼そのものは初期化の承諾として扱わない',
@@ -66,7 +81,7 @@ class EntrySkillContractTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, self.startup)
         prompt = '記録にない新しい不足項目がある場合は、その項目だけを提示し、初期化手順へ進むか確認する'
-        consent = '承諾を得た場合だけ初期化手順を読んで不足分から再開する'
+        consent = '承諾を得た場合だけ初期化手順を読んで不足分から再開する。'
         self.assertLess(self.startup.index(prompt), self.startup.index(consent))
         self.assertIn('references/init.md#初期化を断った場合の記録', self.startup)
 
@@ -111,7 +126,8 @@ class EntrySkillContractTests(unittest.TestCase):
                 self.assertIn(phrase, record)
 
     def test_init_only_request_skips_boundary_confirmation(self):
+        first_item = self.startup_section.split('\n1. ', 1)[1].split('\n2. ', 1)[0]
         self.assertIn(
-            '初期化のみの依頼では、終了境界は初期化の完了に定まるため、この確認は不要',
-            self.text,
+            '初期化のみの依頼では、終了境界は初期化の完了に定まるため、この確認は不要。',
+            first_item,
         )
